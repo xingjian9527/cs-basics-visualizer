@@ -1,0 +1,5 @@
+# 本项目目前仅依赖 Python 标准库（tkinter），暂无第三方依赖。
+# 如后续引入依赖，请在此按 "包名==版本" 固定版本号，例如：
+#   matplotlib==3.8.2
+#
+# 安装：pip install -r requirements.txt
