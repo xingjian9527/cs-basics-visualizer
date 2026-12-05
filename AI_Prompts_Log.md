@@ -127,6 +127,242 @@ Traceback (most recent call last):
 
 ---
 
+---
+
+## 记录四：生成输入区界面骨架
+
+**模块**：`src/ui/input.py`　**参与**：李博远
+
+### 提示词
+
+你是资深 Python GUI 开发者，请用 tkinter 实现「数值表示」演示程序的输入区，单独放在 `src/ui/input.py` 一个文件里。
+
+界面要求：
+
+- 一行内依次放：标签「十进制数」、输入框、标签「字长 8 位」、蓝色按钮「开始推导」
+- 输入框字号要大，带高亮边框，聚焦时边框变蓝
+- 下方留一行提示区
+
+逻辑要求：
+
+- 暴露 `validate(text, width)` 纯函数，返回 `(数值, 错误信息)`，界面和测试都能共用
+- 输入非法时不弹窗，用提示区红字说明原因
+- 提供 `InputPanel(parent, width=8, on_convert=None)` 类，`on_convert` 只在校验通过后回调
+
+约束：
+
+- 只用标准库 tkinter，不引入第三方 GUI 库
+- 所有函数写中文注释，颜色等常量集中定义在文件开头
+- 不用 ttk 默认样式，手工配色
+
+### AI 原始输出
+
+一次给出了约 200 行的完整代码，整体结构可用：常量区、`validate` 纯函数、`InputPanel` 类三段式。
+
+关键实现选择：
+
+```python
+# AI 的写法：直接给 Entry 设边框
+entry = tk.Entry(self, highlightthickness=2, highlightbackground=BORDER)
+# 校验失败时
+messagebox.showerror("输入有误", message)
+```
+
+### 人工介入
+
+- **弹窗改成行内提示**。弹窗截图里拍不清楚，演示时还会挡住界面，改成输入框下方常驻一行文字，出错时变红。
+- **拆开校验文案**。AI 把「输入了 abc」和「输入了 12.5」都提示为“格式不对”，学生看不出该改哪里；拆成「这里演示的是整数推导」和「只能包含数字和正负号」两类，各自指向不同的问题。
+- **补全角字符处理**。中文输入法下容易打出全角数字和全角负号，AI 的代码直接 `int()` 会抛 `ValueError`；增加 `str.maketrans` 映射表，先把全角转半角再校验。
+- **边框外包一层 Frame**。直接给 `Entry` 设 `highlightthickness` 无法控制内边距，文字会贴着边框；改成外层 `Frame` 负责边框、内层 `Entry` 无边框，用 `pack(padx=12, pady=8)` 留出内边距。
+
+---
+
+## 记录五：越界提示要说出具体范围
+
+### 提示词
+
+输入 300 点「开始推导」，程序提示“数值超出范围”，但没说范围是多少。请修改 `validate`，让错误信息带上当前字长下的取值范围；另外说明 8 位补码为什么是 -128 到 127，这段解释我要写进设计文档。
+
+### AI 原始输出
+
+- 提示改为 `f"超出 {width} 位字长能表示的范围 {-2**(width-1)} ~ {2**(width-1)-1}"`
+- 解释写成“因为补码用最高位表示符号位”
+
+### 人工介入
+
+- 公式在 Python 里算得对，但 `-2**(width-1)` 直接嵌进 f-string 后运算符优先级不易读，改成先算出 `low`、`high` 两个变量再插入。
+- AI 的解释不准确：8 位能表示 256 个数，正负各 128 个，所以是 -128 ~ +127，而“最高位是符号位”只说明了编码方式，没说明为什么两端不对称。改成准确表述后写进设计文档，界面提示只保留范围数字，避免一行太长。
+- 顺带处理超长数字：输入 20 位数字时提示行会被撑开，加 `_short()` 截断到 12 个字符加省略号。
+
+---
+
+## 记录六：报错边框不生效，AI 两次都没修到根因
+
+**这是本项目最典型的一次 AI 误判。**
+
+### 提示词
+
+输入 300 点击「开始推导」后，提示文字已经变红，但输入框边框仍然是蓝色的，没有跟着变红。截图见 `assets/input-error.png`。
+
+当前实现：
+
+```python
+def show_error(self, message):
+    self._has_error = True
+    self.error_label.configure(text="⚠ " + message, fg=ERROR)
+    self._paint(BORDER_ERROR)
+    self.entry.focus_set()
+
+def _paint(self, color=None):
+    if color is None:
+        color = BORDER_FOCUS if self.focus_get() is self.entry else BORDER
+    self.box.configure(highlightbackground=color, highlightcolor=color)
+```
+
+请定位原因并给出修改。
+
+### AI 原始输出
+
+AI 的判断是：「`_paint` 只设置了 `highlightbackground`，但 tk 在控件获得焦点时显示的是 `highlightcolor`，所以报错颜色被聚焦颜色覆盖了。」
+
+给出的修改是：在 `_paint` 里同时设置两个属性，并让无参调用时优先判断 `_has_error`：
+
+```python
+def _paint(self, color=None):
+    if color is None:
+        if self._has_error:
+            color = BORDER_ERROR
+        elif self.focus_get() is self.entry:
+            color = BORDER_FOCUS
+        else:
+            color = BORDER
+    self.box.configure(highlightbackground=color, highlightcolor=color)
+```
+
+### 人工介入
+
+按 AI 的方案改完，重新截图，**边框还是蓝色的**。说明它找到的不是真正的根因。
+
+不再猜了，直接打印运行时的属性值：
+
+```python
+p.set_value(300)
+p._commit()
+print(p._has_error)                        # True
+print(p.box.cget("highlightbackground"))   # #2E6BE6  ← 仍然是蓝色
+print(p.box.cget("highlightcolor"))        # #2E6BE6
+```
+
+`_has_error` 确实是 `True`，说明 `_paint` 的判断逻辑没问题——是**有别的东西在它之后又把颜色刷回去了**。
+
+回到文件里搜所有调用 `_paint` 的位置，找到焦点事件的绑定：
+
+```python
+self.entry.bind("<FocusIn>", lambda _e: self._paint(BORDER_FOCUS))
+```
+
+`show_error` 设置红框之后紧接着调用 `focus_set()`，触发 `FocusIn`，而这个 lambda **带着显式参数**调用 `_paint`，直接绕过了 `_has_error` 判断，把边框刷成蓝色。
+
+改成让 `_paint` 自己决定颜色：
+
+```python
+self.entry.bind("<FocusIn>", lambda _e: self._paint())
+```
+
+问题才真正消失。
+
+**教训**：AI 遇到“状态不对”的 bug，会默认假设“判断条件写错了”，于是去改 if 分支。但这一次的根因是**判断被旁路**，属于调用方的问题。以后再遇到这类现象，先用打印确认状态值是否真的错了；如果值是对的、显示却不对，就去查有没有别的地方在之后覆盖它，而不是继续改判断逻辑。
+
+---
+
+## 记录七：布局细节的三处修正
+
+### 提示词
+
+截图里有两个问题：1）「开始推导」按钮右边贴着卡片边缘，没有留白；2）卡片底部明明没有错误提示，却空出一大块。请检查 grid 的 padx/pady 设置。
+
+### AI 原始输出
+
+AI 指出按钮所在的 `grid` 只写了 `pady=(20, 0)`，没有给右侧 `padx`，因此贴边；建议改为 `padx=(0, 20)`。
+
+对于底部空白，AI 认为是因为错误提示行的 `pady=(10, 18)` 太大，建议缩小。
+
+### 人工介入
+
+- 按钮贴边的判断正确，采纳。
+- 底部空白的判断只对了一半：空白确实是那一行占的，但**不能删也不能缩到看不见**——它是刻意预留的，为了让报错时整个卡片高度不变，否则每次报错界面都会往上跳一下。真正的解法是把这行从“空占位”改成“常态提示”，平时显示灰字「可输入 -128 ~ 127 之间的整数」，报错时替换成红字。这样既消除了视觉空洞，又保住了不跳动。
+- 这个取舍 AI 想不到，因为它没有“演示时界面会跳”的使用场景感。
+
+---
+
+## 记录八：字长做成 4 / 8 / 16 可切换
+
+### 提示词
+
+输入区现在把字长写死成 8 位。我想让用户能切 4 / 8 / 16 三档：切完之后，下方的范围提示、示例值都要跟着变，已有的输入也要按新字长重新判一次是否越界。UI 上不要下拉框，做成并排三个小方块、选中的那个填成主色。
+
+### AI 原始输出
+
+AI 给出了 `set_width(width, notify=True)`：更新三个 `Label` 的背景色区分选中态，调用 `_rebuild_samples()` 按 `SAMPLES[width]` 重建示例 chip，重新校验当前输入，最后刷新提示行；并留了一个 `on_width_change` 回调给主界面做联动。`SAMPLES` 按字长分成三组，每组都覆盖「负下界 / -1 / 正上界 / 0」。
+
+### 人工介入
+
+逻辑没问题，但**截图一出来示例行变成了「示例 示例 -1234 -32768 32767 0」**——出现了两个「示例」标题。
+
+原因是 `_rebuild_samples()` 里既销毁 chip、又顺手创建「示例」这个标题 `Label`，而它没有存进 `_chips` 列表，所以每次切换字长都只会新建一个、永远销毁不掉。
+
+修法是把标题的创建挪到 `_build()` 里只做一次，`_rebuild_samples()` 只负责 chip：
+
+```python
+# _build() 里建一次
+self._sample_title = tk.Label(self.sample_row, text="示例", ...)
+
+# _rebuild_samples() 里只处理 chip
+for chip in self._chips:
+    chip.destroy()
+self._chips = []
+```
+
+**教训**：凡是「动态重建」的容器，里面**所有**子控件都得能被追踪到；混进去一个一次性创建的静态标签，第一次看不出来，第二次切换才暴露。这也是必须靠截图验收、而不是只看代码的原因——代码读起来完全合理。
+
+---
+
+## 记录九：支持 0b / 0o / 0x 前缀输入
+
+### 提示词
+
+既然整个项目讲的就是数值表示，输入区只收十进制有点窄。让它也能直接收 `0b1010`、`0o17`、`0x2F`，带负号也要能用（比如 `-0b101`）。所有进制最终都换算成十进制，再按当前字长判范围。顺便，输入了前缀的时候，下面提示行要告诉我「识别为二进制 · 等价十进制 10」，不然用户不知道自己输的东西被当成了什么。
+
+### AI 原始输出
+
+AI 第一版走的是最短路径——直接用 Python 内置的 `int(text, 0)`，一行把前缀识别交给解释器：
+
+```python
+value = int(text, 0)
+```
+
+### 人工介入
+
+这版**能跑，但会崩**。三个问题：
+
+1. `int("007", 0)` 会抛 `ValueError`——Python 3 不允许 `0` 开头的十进制字面量。学生输 `007` 是很自然的事，程序直接崩。
+2. `ValueError` 没有被捕获，`_commit()` 里一抛就是整窗报错退出，不是给一行红字。
+3. 即便捕获了，异常信息是英文的 `invalid literal for int()`，没法直接展示给学生看。
+
+所以不能把解析交给 `int(s, 0)`。改成手写解析：先剥符号，再逐个匹配 `0b/0o/0x` 前缀确定进制，然后**用该进制的合法字符集逐字符校验**，最后才 `int(digits, base)`。这样每一种失败都能对应一句中文提示：
+
+| 输入 | 提示 |
+|---|---|
+| `007` | 正常按十进制解析为 `7` |
+| `0b12` | 「`0b`」是二进制前缀，后面只能跟二进制数字 |
+| `0xGG` | 「`0x`」是十六进制前缀，后面只能跟十六进制数字 |
+| `12.5` | 这里演示的是整数推导，请输入整数 |
+| `0b` | 「`0b`」后面还需要数字 |
+
+**顺带的收益**：把解析从 `validate()` 里拆成独立的 `parse()`（返回三元组 `value, error, info`），`validate()` 保留原来的两元组签名转调它。这样 38 项单元测试可以直接测 `parse()` 拿到 `base` 字段，而组长的代码改一行都不用动。
+
+---
+
 ## 复盘：我们对 AI 输出的审查清单
 
 - [ ] 代码能否在本地**真实运行**（不是"看起来对"）
