@@ -184,6 +184,75 @@ class TestInvalidInput(unittest.TestCase):
         self.assertIn("十六进制", error)
 
 
+class TestInputPanelState(unittest.TestCase):
+    """界面状态一致性：设值之后 get_value() 必须立刻可用。
+
+    这组用例需要图形环境（会真的建一个隐藏的 Tk 窗口）。
+    在无显示器的机器或 CI 上会自动 skip，不影响纯函数那 38 项。
+    """
+
+    def setUp(self):
+        try:
+            import tkinter as tk
+        except Exception:
+            self.skipTest("当前环境没有 tkinter")
+
+        try:
+            self.root = tk.Tk()
+            self.root.withdraw()          # 不弹窗，只借用事件循环
+        except Exception:
+            self.skipTest("当前环境无法创建 Tk 窗口")
+
+        from src.ui.input import InputPanel
+        self.panel = InputPanel(self.root)
+        self.panel.pack()
+
+    def tearDown(self):
+        try:
+            self.root.destroy()
+        except Exception:
+            pass
+
+    def test_set_value_updates_value(self):
+        """评审意见复现：set_value 之后 get_value 不能还是 None。"""
+        self.panel.set_value(-37)
+        self.assertEqual(self.panel.get_value(), -37)
+
+    def test_set_value_updates_info(self):
+        self.panel.set_value(-37)
+        info = self.panel.get_info()
+        self.assertEqual(info["value"], -37)
+        self.assertEqual(info["base"], 10)
+
+    def test_set_value_accepts_prefixed_text(self):
+        """set_value 也要能接受 0b1010 这类带前缀的字符串。"""
+        self.panel.set_value("0b1010")
+        self.assertEqual(self.panel.get_value(), 10)
+        self.assertEqual(self.panel.get_info()["base"], 2)
+
+    def test_set_value_out_of_range_clears_value(self):
+        """越界值不该被当成合法值，_value 应置空等 _commit 报错。"""
+        self.panel.set_value(300)
+        self.assertIsNone(self.panel.get_value())
+
+    def test_set_width_resyncs_state(self):
+        """8 位下 200 越界，切到 16 位后应立刻变成合法值。"""
+        self.panel.set_value(200)
+        self.assertIsNone(self.panel.get_value())
+
+        self.panel.set_width(16)
+        self.assertEqual(self.panel.get_value(), 200)
+
+    def test_set_width_clears_state_when_overflow(self):
+        """反方向：16 位的合法值切到 4 位后越界，_value 应变回 None。"""
+        self.panel.set_width(16)
+        self.panel.set_value(-1234)
+        self.assertEqual(self.panel.get_value(), -1234)
+
+        self.panel.set_width(4)
+        self.assertIsNone(self.panel.get_value())
+
+
 class TestValidateBackwardCompatible(unittest.TestCase):
     """validate() 保持 (value, error) 两元组，老代码不需要改。"""
 
