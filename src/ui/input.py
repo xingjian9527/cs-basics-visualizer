@@ -257,11 +257,20 @@ class InputPanel(tk.Frame):
 
         self._rebuild_samples()
 
-        # 原有输入在新字长下可能越界，重新校验一次
-        if self.entry.get().strip():
-            value, _error, _info = parse(self.entry.get(), width)
+        # 原有输入在新字长下可能越界，重新校验一次并同步内部状态。
+        # 只刷新提示而不同步 _value 会留下同样的语义不一致：
+        # 8 位输入 200 越界、切到 16 位后界面显示合法，
+        # 但 get_value() 仍返回 None。
+        text = self.entry.get().strip()
+        if text:
+            value, _error, info = parse(text, width)
+            self._value = value
+            self._info = info if value is not None else {}
             if value is not None:
                 self.clear_error()
+        else:
+            self._value = None
+            self._info = {}
 
         self._update_hint()
         if changed and notify and self.on_width_change:
@@ -317,9 +326,20 @@ class InputPanel(tk.Frame):
         return dict(self._info)
 
     def set_value(self, value):
+        """填入数值，并同步内部状态，使 get_value() 立刻返回该值。
+
+        这是程序化设值入口：默认值、示例按钮、外部联动都走它。
+        会按当前字长解析一次——合法则一并更新 _value 与 _info；
+        越界或格式非法时把 _value 置空，交由后续 _commit() 给出报错文案。
+        """
+        text = str(value)
         self.entry.delete(0, "end")
-        self.entry.insert(0, str(value))
-        self._update_hint()
+        self.entry.insert(0, text)
+
+        parsed, _error, info = parse(text, self.width)
+        self._value = parsed
+        self._info = info if parsed is not None else {}
+        self.clear_error()
 
     def show_error(self, message: str):
         self._has_error = True

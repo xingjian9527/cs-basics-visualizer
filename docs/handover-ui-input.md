@@ -20,14 +20,14 @@
 | 实时识别反馈 | 敲入前缀时提示行立刻变成「识别为二进制 · 等价十进制 10」 |
 | 行内报错 | 红框 + 红字，不弹窗，卡片高度不变 |
 | 键盘操作 | 回车提交、点示例直接推导并提交 |
-| 可测试性 | `parse()` / `validate()` 是纯函数，38 项单元测试零依赖可跑 |
+| 可测试性 | `parse()` / `validate()` 是纯函数，44 项单元测试（含 6 项界面状态用例）可跑 |
 
 ## 交付物
 
 | 文件 | 内容 | 行数 |
 |---|---|---|
 | `src/ui/input.py` | 输入卡片组件 + 解析校验逻辑 | 364 行 |
-| `tests/test_input.py` | 38 项单元测试，五组用例 | 207 行 |
+| `tests/test_input.py` | 44 项单元测试，六组用例 | 276 行 |
 | `assets/input-normal.png` | 正常态：8 位 / -37 / 蓝框 / 范围提示 | — |
 | `assets/input-error.png` | 报错态：8 位 / 300 / 红框 / 红字 | — |
 | `assets/input-base.png` | 多进制态：`0b1010` / 识别提示 | — |
@@ -63,8 +63,8 @@ panel = InputPanel(
 )
 panel.pack(fill="x")
 
-panel.set_value(-37)        # 设默认值
-value = panel.get_value()   # 当前合法值，未提交时为 None
+panel.set_value(-37)        # 设默认值，同时同步内部状态
+value = panel.get_value()   # 当前合法值；越界或非法时为 None
 info  = panel.get_info()    # {"base": 2, "prefix": "0b", "raw": "0b1010", "value": 10}
 panel.set_width(16)         # 程序化切字长
 ```
@@ -104,7 +104,7 @@ validate("127", width=8)    # (127, None)   ← 旧接口，两元组，向后�
 python -m unittest discover -s tests -v
 ```
 
-预期输出 `Ran 38 tests ... OK`。不需要安装任何第三方包，也不需要图形环境。
+预期输出 `Ran 44 tests ... OK`。不需要任何第三方包。前 38 项只碰纯函数，可在无图形环境跑；后 6 项会建一个隐藏窗口验证界面状态一致性，无显示器时自动跳过。
 
 ## 需要你注意的四件事
 
