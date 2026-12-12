@@ -96,10 +96,25 @@ def to_inv(value: int, width: int):
 
 
 def to_comp(value: int, width: int):
-    """补码：反码末位加一。负数会一路进位，正数与原码相同。"""
+    """补码：反码末位加一。进不进位、进几位，取决于反码末尾有几个 1。"""
     if value >= 0:
         return bits_of(value, width), "正数的补码与原码相同"
-    return bits_of(value, width), "反码末位加 1，进位一路传到最高位"
+
+    inv, _note = to_inv(value, width)
+    if inv is None:  # -2^(w-1)：反码不存在，补码就是 1 后面全 0
+        return bits_of(value, width), (
+            f"{width} 位下最小负数 {value} 没有原码和反码，"
+            f"补码直接是 1 后面跟 {width - 1} 个 0")
+
+    comp, carries = add_one_chain(inv)
+    changed = sum(1 for c in carries if c)
+    if changed == 0:
+        note = "反码末位加 1，最低位是 0，直接进 1，没有产生进位"
+    elif changed == 1:
+        note = "反码末位加 1，只有最低位被改写，进位止步于此"
+    else:
+        note = f"反码末位加 1，从最低位起连续进位 {changed} 位"
+    return comp, note
 
 
 def divide_rows(value: int, base: int = 2):
@@ -170,8 +185,8 @@ class Model:
     inv_note: str = ""
     comp_note: str = ""
 
-    carries: list = field(default_factory=list)   # 补码加一时的进位链
-    rows: list = field(default_factory=list)      # 除基取余竖式
+    carries: list = field(default_factory=list, compare=False)   # 补码加一时的进位链
+    rows: list = field(default_factory=list, compare=False)      # 除基取余竖式
 
     @property
     def sign_bit(self) -> str:
@@ -215,7 +230,7 @@ def describe(value: int, width: int) -> Model:
     comp, comp_note = to_comp(value, width)
 
     carriers = []
-    if inv is not None:
+    if inv is not None and value < 0:
         _c, carries = add_one_chain(inv)
         carriers = carries
 

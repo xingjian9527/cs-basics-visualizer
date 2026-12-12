@@ -404,7 +404,7 @@ class App(tk.Tk):
         side.pack(side="left", padx=(18, 0), pady=6)
         tk.Label(side, text="十进制只是给人看的外衣", bg=CARD, fg=TEXT,
                  font=(FAMILY, 11)).pack(anchor="w")
-        tk.Label(side, text="机器里存的是定长的 0 和 1，不是一个「-20」",
+        tk.Label(side, text=f"机器里存的是定长的 0 和 1，不是一个「{m.value}」",
                  bg=CARD, fg=TEXT_MUTED, font=(FAMILY, 10)).pack(anchor="w")
 
         tk.Frame(body, bg=BORDER, height=1).pack(fill="x", pady=12)
