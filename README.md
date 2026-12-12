@@ -15,7 +15,8 @@
 - **开发方式**：团队分工 + Git 分支协作 + LLM 辅助编码（Vibe Coding），全过程记录在
   [`AI_Prompts_Log.md`](AI_Prompts_Log.md)
 
-- **选题**：
+- **选题**：数值表示——进制转换与码制的分步可视化（选题论证见
+  [需求与设计文档](Project_Requirements_and_Design.md) §2）
 
 ## 功能特性
 
@@ -58,8 +59,8 @@
 
 ```bash
 # 1. 克隆仓库
-git clone https://github.com/<OWNER>/<REPO>.git
-cd <REPO>
+git clone https://github.com/xingjian9527/cs-basics-visualizer.git
+cd cs-basics-visualizer
 
 # 2. 创建虚拟环境
 python -m venv .venv
@@ -105,13 +106,15 @@ python src/main.py
 
 | 成员 | 角色 | 负责模块 | GitHub |
 | --- | --- | --- | --- |
-| 王书琪 | 组长 / 仓库负责人 | 架构、代码审查、合并 PR | @xingjian9527 |
-| _待填写_ | 核心算法 | 计算逻辑与单元测试 | @_待填写_ |
-| _待填写_ | 界面开发 | UI 布局与交互 | @_待填写_ |
-| _待填写_ | 文档与测试 | 需求文档、测试用例、截图 | @_待填写_ |
+| 王书琪 | 组长 / 仓库负责人 | 架构、文档、代码审查、合并 PR | @xingjian9527 |
+| 张文博 | 核心开发 | 数值推导引擎、应用外壳 | @ZhangWenbo71 |
+| 李博远 | 界面开发 | 输入区：数值输入与校验 | @boerry |
+| 鹿星灿 | 界面开发 | 位格渲染：符号位与翻转位 | @lu0088 |
+| 赵子墨 | 界面开发 | 推导区渲染：五个推导面板 | @_待填写_ |
+| 雷志博 | 核心开发 | 步骤模型与测试用例 | @_待填写_ |
 
 > 详细任务拆分与时间节点见
-> [`Project_Requirements_and_Design.md`](Project_Requirements_and_Design.md) 的「分工与里程碑」表格。
+> [`Project_Requirements_and_Design.md`](Project_Requirements_and_Design.md) 的「6. 分工」一节。
 
 ## 协作流程
 
