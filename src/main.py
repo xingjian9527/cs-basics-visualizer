@@ -185,27 +185,33 @@ def grid_table(parent, headers, rows, col_widths=None, highlight_row=None,
     return wrap
 
 
-def formula_block(parent, parts, total, values=None):
+def formula_block(parent, parts, total, values=None, per=8):
     """位太长时用和式代替十几行表格：按权展开写成和式更适合 16 位。
-    手工按 8 项换行，不然会断在 "2^" 这种地方。"""
-    def chunk(items, per):
-        return "\n".join(" + ".join(items[i:i + per])
-                         for i in range(0, len(items), per))
+    手工按 per 项换行，不然会断在 "2^" 这种地方。
 
-    tk.Label(parent, text=chunk(parts, 8), bg=CARD, fg=TEXT, font=(FAMILY, 9),
+    16 位时一列放不下一行 8 项，调用方把 per 调小，整块才塞得进推导区。
+    """
+    def chunk(items, n):
+        return "\n".join(" + ".join(items[i:i + n])
+                         for i in range(0, len(items), n))
+
+    tk.Label(parent, text=chunk(parts, per), bg=CARD, fg=TEXT, font=(FAMILY, 9),
              justify="left", anchor="w").pack(anchor="w")
     if values:
-        tk.Label(parent, text="= " + chunk(values, 5), bg=CARD, fg=TEXT,
+        tk.Label(parent, text="= " + chunk(values, per), bg=CARD, fg=TEXT,
                  font=(FAMILY, 9), justify="left",
                  anchor="w").pack(anchor="w", pady=(3, 0))
     tk.Label(parent, text=f"= {total}", bg=CARD, fg=PRIMARY_DARK,
              font=(FAMILY, 10, "bold")).pack(anchor="w", pady=(4, 0))
 
 
-def note(parent, text, color=None, bg=None):
-    """一行说明文字，允许自动换行。"""
+def note(parent, text, color=None, bg=None, wrap=880):
+    """一行说明文字，允许自动换行。
+
+    两列并排的推导区要把 wrap 调窄，否则单行文字的请求宽度会把右列顶出窗口。
+    """
     return tk.Label(parent, text=text, bg=bg or CARD, fg=color or TEXT_MUTED,
-                    font=(FAMILY, 10), anchor="w", justify="left", wraplength=880)
+                    font=(FAMILY, 10), anchor="w", justify="left", wraplength=wrap)
 
 
 # ---------------------------------------------------------------- 主窗口
@@ -215,7 +221,7 @@ class App(tk.Tk):
     def __init__(self):
         super().__init__()
         self.title("数值表示 · 计算机基础概念可视化")
-        self.geometry("%dx%d" % WINDOW_SIZE)
+        self.geometry("%dx%d" % self._fit_screen())
         self.minsize(880, 620)
         self.configure(bg=BG)
 
@@ -224,10 +230,21 @@ class App(tk.Tk):
         self.model = None
         self.current = "dec"
         self.stale_reason = ""
+        self._play_job = None          # 「开始推导」的逐格播放定时器
 
         self._build()
         self._bind_keys()
         self._recompute(DEFAULT_VALUE, notify_panel=True)
+
+    def _fit_screen(self):
+        """窗口高度按屏幕来，别写死：推导区在 760 高时只剩 264px，
+        补码格要 450px，只能靠滚动。屏幕够高就直接给足空间。
+
+        宽度不动——五格和目标宽度都是按 1000px 量过的。
+        """
+        screen_h = self.winfo_screenheight()
+        height = max(700, min(960, screen_h - 70))
+        return (WINDOW_SIZE[0], height)
 
     # ---------------- 骨架 ----------------
 
@@ -251,6 +268,55 @@ class App(tk.Tk):
         # 关掉尺寸传播，让它老老实实待在自己那块地方。
         self.detail.pack_propagate(False)
         self.detail.pack(fill="both", expand=True, padx=24, pady=(0, 10))
+
+        # 推导区只有 264px 高，补码格却要 450px，不滚动的话下半截直接被裁掉。
+        # 里面套一层 Canvas：内容短就照常铺满，内容长就出滚动条。
+        self.canvas = tk.Canvas(self.detail, bg=CARD, highlightthickness=0, bd=0)
+        # 右侧永久留一条 14px 的槽：滚动条来回出现会让画布变宽变窄，
+        # 内容跟着重新折行、又反过来决定要不要滚动条，来回抖。
+        self.bar_slot = tk.Frame(self.detail, bg=CARD, width=14)
+        self.bar_slot.pack_propagate(False)
+        self.bar_slot.pack(side="right", fill="y")
+
+        self.vbar = tk.Scrollbar(self.bar_slot, orient="vertical",
+                                 command=self.canvas.yview)
+        self.canvas.configure(yscrollcommand=self.vbar.set)
+        self.canvas.pack(side="left", fill="both", expand=True)
+
+        self.detail_body = tk.Frame(self.canvas, bg=CARD)
+        self._detail_win = self.canvas.create_window(
+            (0, 0), window=self.detail_body, anchor="nw")
+        self.detail_body.bind("<Configure>", self._sync_scrollbar)
+        self.canvas.bind("<Configure>", self._fit_detail_width)
+        self._bind_wheel()
+
+    # ---------------- 推导区滚动 ----------------
+
+    def _fit_detail_width(self, event):
+        """内层宽度跟着画布走，不然内容按自身宽度摊开，右边照样被切。"""
+        self.canvas.itemconfigure(self._detail_win, width=event.width)
+
+    def _sync_scrollbar(self, _event=None):
+        """内容高过可视区才出滚动条；放得下就收起来并回到顶部。"""
+        self.canvas.configure(scrollregion=self.canvas.bbox("all"))
+        need = self.detail_body.winfo_reqheight()
+        room = self.canvas.winfo_height()
+        if need > room + 2:
+            if not self.vbar.winfo_ismapped():
+                self.vbar.pack(fill="y", expand=True)
+        else:
+            if self.vbar.winfo_ismapped():
+                self.vbar.pack_forget()
+            self.canvas.yview_moveto(0)
+
+    def _bind_wheel(self):
+        def on_wheel(event):
+            if self.vbar.winfo_ismapped():
+                self.canvas.yview_scroll(-1 if event.delta > 0 else 1, "units")
+                return "break"
+
+        self.canvas.bind("<Enter>", lambda _e: self.canvas.bind_all("<MouseWheel>", on_wheel))
+        self.canvas.bind("<Leave>", lambda _e: self.canvas.unbind_all("<MouseWheel>"))
 
     def _build_header(self):
         bar = tk.Frame(self, bg=BG)
@@ -306,6 +372,8 @@ class App(tk.Tk):
         """输入区校验通过后回调，拿到的一定落在当前字长范围内。"""
         self.width = self.panel.width
         self._recompute(value)
+        if self.model is not None:
+            self._play()
 
     def _on_width_change(self, width):
         """用户切了字长：状态跟着变，五格必须同步，否则会出现
@@ -313,6 +381,42 @@ class App(tk.Tk):
         self.width = width
         value = self.panel.get_value()
         self._recompute(self.value if value is None else value)
+
+    def _play(self):
+        """「开始推导」的可见反馈：五格依次点亮一遍。
+
+        数值没变的时候，重绘出来还是同一屏，按钮按下去会像摆设；
+        所以每次拿到新数值都放一遍这个走动，最后停在补码那格。
+        """
+        self._cancel_play()
+        self._play_order = [k for k, _n, _i in CELLS]
+        self._play_names = {k: n for k, n, _i in CELLS}
+        self._play_i = 0
+        self._play_tick()
+
+    def _cancel_play(self):
+        """数值或字长一变，正在跑的逐格点亮必须停下：
+        否则定时器会继续把状态栏改成「正在推导 2/5」，
+        把「这个数在当前字长下放不下」的警告直接盖掉。"""
+        if self._play_job is not None:
+            self.after_cancel(self._play_job)
+            self._play_job = None
+
+    def _play_tick(self):
+        if self._play_i >= len(self._play_order):
+            self._play_job = None
+            self._select(self._play_order[-1])   # 停在补码
+            self._refresh_status()
+            return
+
+        key = self._play_order[self._play_i]
+        self._play_i += 1
+        for k, cell in self.cells.items():
+            cell.set_selected(k == key)
+        self.status.configure(
+            text=f"正在推导 {self._play_i}/{len(self._play_order)} · {self._play_names[key]}",
+            fg=PRIMARY_DARK)
+        self._play_job = self.after(200, self._play_tick)
 
     def _select(self, key):
         self.current = key
@@ -323,6 +427,7 @@ class App(tk.Tk):
     # ---------------- 计算与刷新 ----------------
 
     def _recompute(self, value, notify_panel=False):
+        self._cancel_play()
         self.value = value
 
         if not fits(value, self.width):
@@ -370,21 +475,23 @@ class App(tk.Tk):
     # ---------------- 推导区 ----------------
 
     def _render_detail(self):
-        for child in self.detail.winfo_children():
+        for child in self.detail_body.winfo_children():
             child.destroy()
+        self.canvas.yview_moveto(0)
 
         if self.model is None:
             self._render_stale()
             return
 
-        body = tk.Frame(self.detail, bg=CARD)
+        body = tk.Frame(self.detail_body, bg=CARD)
         body.pack(fill="both", expand=True, padx=20, pady=16)
 
         renderer = getattr(self, "_render_" + self.current)
         renderer(body, self.model)
+        self._sync_scrollbar()
 
     def _render_stale(self):
-        box = tk.Frame(self.detail, bg=WARN_BG)
+        box = tk.Frame(self.detail_body, bg=WARN_BG)
         box.pack(fill="both", expand=True, padx=20, pady=16)
         tk.Label(box, text="这个数在当前字长下放不下", bg=WARN_BG, fg=WARN_FG,
                  font=(FAMILY, 12, "bold"), anchor="w").pack(fill="x", padx=16, pady=(14, 4))
@@ -448,17 +555,17 @@ class App(tk.Tk):
 
         tk.Label(right, text=f"绝对值 {m.magnitude} 的二进制", bg=CARD, fg=TEXT,
                  font=(FAMILY, 11, "bold")).pack(anchor="w", pady=(0, 6))
-        BitRow(right, m.binary).pack(anchor="w")
+        BitRow(right, m.binary, size=13 if m.width <= 8 else 10).pack(anchor="w")
 
         note(right, f"补零到 {m.width} 位 → {m.binary}").pack(anchor="w", pady=(10, 0))
         if m.negative:
             note(right,
                  "这一格只处理绝对值。符号放哪儿？下一格的原码来回答。",
-                 color=WARN_FG).pack(anchor="w", pady=(8, 0))
+                 color=WARN_FG, wrap=380).pack(anchor="w", pady=(8, 0))
         else:
             note(right, "正数没有符号位的问题，但这一串和它的原码长得一模一样——"
                         "所以下面三格会给你看同样的东西，这是正常的。",
-                 color=WARN_FG).pack(anchor="w", pady=(8, 0))
+                 color=WARN_FG, wrap=380).pack(anchor="w", pady=(8, 0))
 
     # ---- ③ 原码 ----
 
@@ -546,21 +653,23 @@ class App(tk.Tk):
         tk.Label(left, text="反码末位加一", bg=CARD, fg=TEXT,
                  font=(FAMILY, 11, "bold")).pack(anchor="w", pady=(0, 8))
 
+        bs = 13 if m.width <= 8 else 9      # 16 位的格子得缩一号才排得下
+
         if m.inv is not None:
-            BitRow(left, m.inv, label="反码").pack(anchor="w")
+            BitRow(left, m.inv, label="反码", size=bs).pack(anchor="w")
             tk.Label(left, text="↓   末位 +1", bg=CARD, fg=TEXT_MUTED,
                      font=(FAMILY, 10)).pack(anchor="w", padx=8, pady=3)
             marks = {i: "carry" for i, c in enumerate(m.carries) if c}
-            BitRow(left, m.comp, marks=marks, label="补码").pack(anchor="w")
+            BitRow(left, m.comp, marks=marks, label="补码", size=bs).pack(anchor="w")
         else:
             BitRow(left, m.comp, marks={0: "sign"} if m.negative else {},
-                   label="补码").pack(anchor="w")
+                   label="补码", size=bs).pack(anchor="w")
 
-        note(left, m.comp_note, color=PRIMARY_DARK).pack(anchor="w", pady=(10, 0))
+        note(left, m.comp_note, color=PRIMARY_DARK, wrap=340).pack(anchor="w", pady=(10, 0))
         if m.negative and any(m.carries):
             note(left, "黄格就是进位经过的位置——它会一路冲到符号位，"
                        "所以负数的补码符号位永远是 1。",
-                 color=CARRY_FG).pack(anchor="w", pady=(6, 0))
+                 color=CARRY_FG, wrap=340).pack(anchor="w", pady=(6, 0))
 
         tk.Label(right, text="按权展开验算：最高位的权是负的", bg=CARD, fg=TEXT,
                  font=(FAMILY, 11, "bold")).pack(anchor="w", pady=(0, 6))
@@ -571,9 +680,10 @@ class App(tk.Tk):
             formula_block(right,
                           [f"-2^{e}" if w < 0 else f"2^{e}" for e, w, _b in kept],
                           numeric.weighted_sum(m.comp),
-                          [str(w) for _e, w, _b in kept])
+                          [str(w) for _e, w, _b in kept],
+                          per=5)
             note(right, "位太长，只把为 1 的位写进和式；为 0 的位贡献是 0。",
-                 color=TEXT_MUTED).pack(anchor="w", pady=(8, 0))
+                 color=TEXT_MUTED, wrap=320).pack(anchor="w", pady=(8, 0))
         else:
             rows = []
             for exp, weight, bit in numeric.weighted_terms(m.comp):
