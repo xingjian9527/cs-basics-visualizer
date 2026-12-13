@@ -224,6 +224,7 @@ class App(tk.Tk):
         self.model = None
         self.current = "dec"
         self.stale_reason = ""
+        self._play_job = None          # 「开始推导」的逐格播放定时器
 
         self._build()
         self._bind_keys()
@@ -306,6 +307,7 @@ class App(tk.Tk):
         """输入区校验通过后回调，拿到的一定落在当前字长范围内。"""
         self.width = self.panel.width
         self._recompute(value)
+        self._play()
 
     def _on_width_change(self, width):
         """用户切了字长：状态跟着变，五格必须同步，否则会出现
@@ -313,6 +315,36 @@ class App(tk.Tk):
         self.width = width
         value = self.panel.get_value()
         self._recompute(self.value if value is None else value)
+
+    def _play(self):
+        """「开始推导」的可见反馈：五格依次点亮一遍。
+
+        数值没变的时候，重绘出来还是同一屏，按钮按下去会像摆设；
+        所以每次拿到新数值都放一遍这个走动，最后停在补码那格。
+        """
+        if self._play_job is not None:
+            self.after_cancel(self._play_job)
+            self._play_job = None
+        self._play_order = [k for k, _n, _i in CELLS]
+        self._play_names = {k: n for k, n, _i in CELLS}
+        self._play_i = 0
+        self._play_tick()
+
+    def _play_tick(self):
+        if self._play_i >= len(self._play_order):
+            self._play_job = None
+            self._select(self._play_order[-1])   # 停在补码
+            self._refresh_status()
+            return
+
+        key = self._play_order[self._play_i]
+        self._play_i += 1
+        for k, cell in self.cells.items():
+            cell.set_selected(k == key)
+        self.status.configure(
+            text=f"正在推导 {self._play_i}/{len(self._play_order)} · {self._play_names[key]}",
+            fg=PRIMARY_DARK)
+        self._play_job = self.after(200, self._play_tick)
 
     def _select(self, key):
         self.current = key
