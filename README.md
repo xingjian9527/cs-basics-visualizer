@@ -54,7 +54,7 @@
 | 编程语言 | Python 3.10+ | 课程推荐语言，环境现成 |
 | 图形界面 | Tkinter | 标准库自带，零安装成本，Windows / macOS / Linux 通用 |
 | 版本控制 | Git + GitHub | 功能分支 + Pull Request 审查 |
-| 测试 | unittest | `tests/` 下 74 个用例，覆盖进制转换、补码与边界值 |
+| 测试 | unittest | `tests/` 下 80个用例，覆盖进制转换、补码与边界值 |
 | 文档 | Markdown | 需求文档、AI 记录与 README |
 | AI 辅助 | DeepSeek | 文档初稿、代码生成、报错排查，过程记录在 [`AI_Prompts_Log.md`](AI_Prompts_Log.md) |
 
