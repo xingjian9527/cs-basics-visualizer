@@ -21,3 +21,5 @@ class BitStrip(tk.Frame):
         for i in range(self.bit_width):
             self.labels[i]["text"] = bit_str[i]
             self.labels[i]["bg"] = "white"
+    def mark_sign_bit(self):
+        self.labels[0]["bg"] = "#ff7777"
