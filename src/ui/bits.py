@@ -23,3 +23,15 @@ class BitStrip(tk.Frame):
             self.labels[i]["bg"] = "white"
     def mark_sign_bit(self):
         self.labels[0]["bg"] = "#ff7777"
+    def highlight_inverse(self, bit_str: str):
+        self.set_bits(bit_str)
+        self.mark_sign_bit()
+        for i in range(1, self.bit_width):
+            self.labels[i]["bg"] = "#ffff99"
+
+    def highlight_carry(self, bit_str: str, carry_pos: int):
+        self.set_bits(bit_str)
+        self.mark_sign_bit()
+        if 0 <= carry_pos < self.bit_width:
+            self.labels[carry_pos]["bg"] = "#77bbff"
+
