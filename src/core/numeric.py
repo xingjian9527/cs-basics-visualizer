@@ -134,7 +134,8 @@ def add_one_chain(inv_bits: str):
     """把反码末位加一，返回 (补码位串, 每一位是否发生了进位)。
 
     carries[i] 为 True 表示第 i 位（从左往右数）在加一时被进位改写过，
-    界面据此把整条进位链点亮——负数补码的进位会一直冲到符号位。
+    界面据此把整条进位链点亮。进位从末位起逐个翻转连续的 1，停在第一个 0 上；
+    只有反码全 0 的最小负数，进位才会一路传到符号位。
     """
     bits = list(inv_bits)
     carries = [False] * len(bits)
@@ -229,10 +230,9 @@ def describe(value: int, width: int) -> Model:
     inv, inv_note = to_inv(value, width)
     comp, comp_note = to_comp(value, width)
 
-    carriers = []
+    carries = []
     if inv is not None and value < 0:
         _c, carries = add_one_chain(inv)
-        carriers = carries
 
     return Model(
         value=value,
@@ -246,7 +246,7 @@ def describe(value: int, width: int) -> Model:
         orig_note=orig_note,
         inv_note=inv_note,
         comp_note=comp_note,
-        carries=carriers,
+        carries=carries,
         rows=divide_rows(value, 2),
     )
 

@@ -340,7 +340,7 @@ class App(tk.Tk):
 
         self.cells = {}
         for i, (key, name, index) in enumerate(CELLS):
-            cell = ChainCell(strip, key, index, name, self._select)
+            cell = ChainCell(strip, key, index, name, self._on_cell_click)
             cell.pack(side="left", fill="x", expand=True,
                       padx=(0 if i == 0 else 8, 0))
             self.cells[key] = cell
@@ -361,10 +361,20 @@ class App(tk.Tk):
             index = max(0, min(len(order) - 1, index))
             self._select(order[index])
 
-        self.bind("<Key>", lambda e: (
-            jump(int(e.char) - 1) if e.char in "12345" else None))
-        self.bind("<Left>", lambda _e: jump(order.index(self.current) - 1))
-        self.bind("<Right>", lambda _e: jump(order.index(self.current) + 1))
+        def typing():
+            """光标在输入框里时，键盘归输入框：敲数字是在填数，不是切格子。"""
+            try:
+                return self.focus_get() is self.panel.entry
+            except KeyError:
+                return False
+
+        def on_key(event):
+            if not typing() and event.char in "12345":
+                jump(int(event.char) - 1)
+
+        self.bind("<Key>", on_key)
+        self.bind("<Left>", lambda _e: None if typing() else jump(order.index(self.current) - 1))
+        self.bind("<Right>", lambda _e: None if typing() else jump(order.index(self.current) + 1))
 
     # ---------------- 交互 ----------------
 
@@ -423,6 +433,11 @@ class App(tk.Tk):
         for k, cell in self.cells.items():
             cell.set_selected(k == key)
         self._render_detail()
+
+    def _on_cell_click(self, key):
+        """点完格子把焦点收回主窗口，键盘才能继续用。"""
+        self.focus_set()
+        self._select(key)
 
     # ---------------- 计算与刷新 ----------------
 
@@ -576,8 +591,9 @@ class App(tk.Tk):
         if m.orig is None:
             BitRow(body, "—" * m.width, marks={i: "dim" for i in range(m.width)}).pack(anchor="w")
             note(body, m.orig_note, color=WARN_FG).pack(fill="x", pady=(12, 0))
-            note(body, "这是 8 位里唯一一个「有补码、没有原码」的数，"
-                       "因为它要占满 8 个二进制位，而原码的数值位只有 7 个。"
+            note(body, f"这是 {m.width} 位里唯一一个「有补码、没有原码」的数，"
+                       f"因为它要占满 {m.width} 个二进制位，"
+                       f"而原码的数值位只有 {m.width - 1} 个。"
                   ).pack(fill="x", pady=(6, 0))
             return
 
@@ -664,11 +680,17 @@ class App(tk.Tk):
         else:
             BitRow(left, m.comp, marks={0: "sign"} if m.negative else {},
                    label="补码", size=bs).pack(anchor="w")
+            top = "0" + "1" * (m.width - 1)
+            note(left, f"{m.width} 位里只有它要占满全部二进制位，所以没有原码、也没有反码。"
+                       f"补码 {m.comp} 可以看成 {top} 加一——"
+                       f"这是唯一一次进位真的穿过数值位冲进符号位。",
+                 color=CARRY_FG, wrap=340).pack(anchor="w", pady=(6, 0))
 
         note(left, m.comp_note, color=PRIMARY_DARK, wrap=340).pack(anchor="w", pady=(10, 0))
         if m.negative and any(m.carries):
-            note(left, "黄格就是进位经过的位置——它会一路冲到符号位，"
-                       "所以负数的补码符号位永远是 1。",
+            note(left, "黄格是进位链走过的位：末位的 1 变 0、把进位往前送，"
+                       "停在从右往左第一个 0 上。符号位本来就是 1，进位碰不到它；"
+                       "只有最小负数反码全 0，进位才会冲到符号位、把它翻成 1。",
                  color=CARRY_FG, wrap=340).pack(anchor="w", pady=(6, 0))
 
         tk.Label(right, text="按权展开验算：最高位的权是负的", bg=CARD, fg=TEXT,
