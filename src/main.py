@@ -143,13 +143,13 @@ class ChainCell(tk.Frame):
     def set_selected(self, flag):
         self.selected = flag
         if flag:
-            self.configure(highlightbackground=PRIMARY, highlightthickness=2)
+            self.configure(bg="#EDF2FB", highlightbackground=PRIMARY, highlightthickness=2)
             for w in self._parts:
                 w.configure(bg="#EDF2FB")
             self.no.configure(fg=PRIMARY)
             self.name.configure(fg=PRIMARY_DARK)
         else:
-            self.configure(highlightbackground=BORDER, highlightthickness=1)
+            self.configure(bg=CARD, highlightbackground=BORDER, highlightthickness=1)
             for w in self._parts:
                 w.configure(bg=CARD)
             self.no.configure(fg=DIM_FG)
@@ -340,7 +340,7 @@ class App(tk.Tk):
 
         self.cells = {}
         for i, (key, name, index) in enumerate(CELLS):
-            cell = ChainCell(strip, key, index, name, self._select)
+            cell = ChainCell(strip, key, index, name, self._on_cell_click)
             cell.pack(side="left", fill="x", expand=True,
                       padx=(0 if i == 0 else 8, 0))
             self.cells[key] = cell
@@ -358,6 +358,8 @@ class App(tk.Tk):
         order = [k for k, _n, _i in CELLS]
 
         def jump(index):
+            if self.focus_get() is self.panel.entry:
+                return
             index = max(0, min(len(order) - 1, index))
             self._select(order[index])
 
@@ -417,6 +419,10 @@ class App(tk.Tk):
             text=f"正在推导 {self._play_i}/{len(self._play_order)} · {self._play_names[key]}",
             fg=PRIMARY_DARK)
         self._play_job = self.after(200, self._play_tick)
+
+    def _on_cell_click(self, key):
+        self.focus_set()
+        self._select(key)
 
     def _select(self, key):
         self.current = key
@@ -576,8 +582,8 @@ class App(tk.Tk):
         if m.orig is None:
             BitRow(body, "—" * m.width, marks={i: "dim" for i in range(m.width)}).pack(anchor="w")
             note(body, m.orig_note, color=WARN_FG).pack(fill="x", pady=(12, 0))
-            note(body, "这是 8 位里唯一一个「有补码、没有原码」的数，"
-                       "因为它要占满 8 个二进制位，而原码的数值位只有 7 个。"
+            note(body, f"这是 {m.width} 位里唯一一个「有补码、没有原码」的数，"
+                       f"因为它要占满 {m.width} 个二进制位，而原码的数值位只有 {m.width - 1} 个。"
                   ).pack(fill="x", pady=(6, 0))
             return
 
@@ -667,8 +673,8 @@ class App(tk.Tk):
 
         note(left, m.comp_note, color=PRIMARY_DARK, wrap=340).pack(anchor="w", pady=(10, 0))
         if m.negative and any(m.carries):
-            note(left, "黄格就是进位经过的位置——它会一路冲到符号位，"
-                       "所以负数的补码符号位永远是 1。",
+            note(left, "黄格是加一时发生进位的位置——由于负数反码的数值位里总有 0，"
+                       "进位停在最右的 0 就结束了，不会破坏符号位 1。",
                  color=CARRY_FG, wrap=340).pack(anchor="w", pady=(6, 0))
 
         tk.Label(right, text="按权展开验算：最高位的权是负的", bg=CARD, fg=TEXT,

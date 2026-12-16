@@ -2,7 +2,10 @@
 chcp 65001 >nul
 setlocal
 
-python -c "import tkinter" >nul 2>&1
+set "PY=python"
+if exist "%~dp0.venv\Scripts\python.exe" set "PY=%~dp0.venv\Scripts\python.exe"
+
+"%PY%" -c "import tkinter" >nul 2>&1
 if errorlevel 1 (
     echo.
     echo   没找到可用的 Python 3.10+（需要自带 tkinter）。
@@ -13,5 +16,5 @@ if errorlevel 1 (
     exit /b 1
 )
 
-python "%~dp0src\main.py"
+"%PY%" "%~dp0src\main.py"
 if errorlevel 1 pause
