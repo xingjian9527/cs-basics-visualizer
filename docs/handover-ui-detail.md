@@ -117,26 +117,21 @@ from src.ui import detail          # 顶部 import 区，和 from ui.input impor
 
 ## 需要你注意的四件事
 
-**一、推送卡在「没有写权限」，不是代码问题。** 三次提交已经在本地 `feature/ui-detail` 上，`git push` 被上游拒了：
+**一、这个 PR 是从 fork 提的。** `zhaozimo-123` 目前对上游仓库没有写权限（直接 push 会 403：`Permission to xingjian9527/cs-basics-visualizer.git denied to zhaozimo-123`），所以分支推在自己的 fork 上，PR 是 `zhaozimo-123:feature/ui-detail` → `xingjian9527:main`。
+
+后续补提交直接推 fork 就行，PR 会自动带上：
 
 ```
-remote: Permission to xingjian9527/cs-basics-visualizer.git denied to zhaozimo-123.
-fatal: unable to access ... : The requested URL returned error: 403
+git push fork feature/ui-detail
 ```
 
-`zhaozimo-123` 是今天新注册的账号，还不是这个仓库的 collaborator。两条路选一条：
-
-1. **让组长加 collaborator**（推荐，之后能直接推）：仓库 → Settings → Collaborators → Add people → 搜 `zhaozimo-123`，接受邀请后 `git push -u origin feature/ui-detail`，再从仓库页面点 Compare & pull request；
-2. **走 fork**（不用等别人）：在自己账号下 Fork 一份，然后
+如果哪天被加成 collaborator，把 origin 指向上游推同名分支，就能换成本仓库的分支 PR：
 
 ```
-git remote add fork https://github.com/zhaozimo-123/cs-basics-visualizer.git
-git push -u fork feature/ui-detail
+git push origin feature/ui-detail
 ```
 
-再到上游仓库的 Fork 提示条上点 Compare & pull request，base 选 `main`、head 选 `zhaozimo-123:feature/ui-detail`；PR 正文可以直接整段粘 `pr-body.md`（在仓库外、主目录里）。
-
-提交作者已经改成 `赵子墨 <371089153+zhaozimo-123@users.noreply.github.com>`，会正确归到这个账号名下，不用再改。
+提交作者已经是 `赵子墨 <371089153+zhaozimo-123@users.noreply.github.com>`，会正确归到这个账号名下，不用再改。
 
 **二、`-128 / -32768` 不是报错，是一屏解释。** `Model.orig` / `Model.inv` 在这两个值上是 `None`（绝对值占满整个字长，没有位置留符号）。第③④格走 `_no_representation()`：先算「为什么放不下」，再讲「补码为什么可以」（最高位当负权 -2^(w-1)）。五格里的格子文本仍由 `main.py` 决定（现在是「无此表示」），**不要**把它改成异常或空白。
 
