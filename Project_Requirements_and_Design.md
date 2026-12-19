@@ -219,7 +219,7 @@ class Step:
 | 张文博（@ZhangWenbo71） | 核心开发 | 数值推导引擎、应用外壳 | `feature/core` | `src/core/numeric.py`、`src/main.py` |
 | 李博远（@boerry） | 界面开发 | 输入区：数值输入、字长切换、错误提示 | `feature/ui` | `src/ui/input.py`、`tests/test_input.py` |
 | 鹿星灿（@lu0088） | 界面开发 | 位格渲染：符号位、翻转位、进位标记 | `feature/ui` | `src/ui/bits.py` |
-| 赵子墨（@_待填写_） | 界面开发 | 推导区渲染：五个推导面板的布局与分步展示 | `feature/ui` | `src/ui/detail.py` |
+| 赵子墨（@zhaozimo-123） | 界面开发 | 推导区渲染：五个推导面板的布局与分步展示 | `feature/ui` | `src/ui/detail.py` |
 | 雷志博（@_待填写_） | 核心开发 | 步骤模型与测试用例 | `feature/core` | `src/core/steps.py`、`tests/test_numeric.py` |
 
 ---
