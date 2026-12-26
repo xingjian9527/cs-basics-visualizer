@@ -169,7 +169,7 @@ python -m unittest discover -s tests -v
 | 张文博 | 核心开发 | 数值推导引擎、应用外壳 | 已合入 `main` | [@ZhangWenbo71](https://github.com/ZhangWenbo71) |
 | 李博远 | 界面开发 | 输入区：数值输入与校验 | 已合入 `main` | [@boerry](https://github.com/boerry) |
 | 鹿星灿 | 界面开发 | 位格渲染：符号位与翻转位（`src/ui/bits.py`） | 待合入（当前使用 `main.py` 回退版） | [@lu0088](https://github.com/lu0088) |
-| 赵子墨 | 界面开发 | 推导区渲染：五个推导面板（`src/ui/detail.py`） | 待合入（当前使用 `main.py` 回退版） | _待补充_ |
+| 赵子墨 | 界面开发 | 推导区渲染：五个推导面板（`src/ui/detail.py`） | 已合入 `main`（待接入主界面） | [@zhaozimo-123](https://github.com/zhaozimo-123) |
 | 雷志博 | 核心开发 | 步骤模型与测试用例（`src/core/steps.py`、`tests/`） | 测试已合入，步骤模型待合入 | _待补充_ |
 
 > 详细任务拆分与时间节点见
