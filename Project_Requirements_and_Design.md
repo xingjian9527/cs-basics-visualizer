@@ -159,6 +159,8 @@ class Step:
 └──────────────────────────────────────────────────────────┘
 ```
 
+> **实现说明**：本节（含 4.3 的 `Step` 结构）是设计阶段的草案。最终交付采用「五格同屏 + 点击切换 + 开始推导依次点亮」的界面（见 README 截图）；步骤模型 `src/core/steps.py` 与「上一步 / 下一步 / 自动播放」控制栏留作后续迭代，未包含在本次交付中。
+
 ### 4.5 技术选型理由
 
 | 选择 | 备选 | 理由 |
@@ -175,6 +177,8 @@ class Step:
 ### 5.1 演示步骤设计
 
 位宽支持 **4 / 8 / 16** 位切换，反码采用**逐位翻转**动画，因此**步骤总数在运行时才确定**：4 位 12 步、8 位 16 步、16 位 24 步。进度标签形如「进度 3/16」，由步骤列表长度动态计算。
+
+> **实现说明**：本节描述的是按 `src/core/steps.py` 步骤模型设计的演示序列；该步骤模型尚未在本次交付的界面中启用，当前界面以五格面板 + 点击切换为主（见 README 截图）。
 
 #### 5.1.1 模块 A：十进制 → 二进制（除基取余）
 
@@ -216,11 +220,11 @@ class Step:
 | 成员 | 角色 | 主要任务 | 分支 | 交付物 |
 | --- | --- | --- | --- | --- |
 | 王书琪（@xingjian9527） | 组长 | 仓库管理、文档撰写、代码审查、集成合并 | `docs/design-details` | 本文档、README、PR 审查意见 |
-| 张文博（@ZhangWenbo71） | 核心开发 | 数值推导引擎、应用外壳 | `feature/core` | `src/core/numeric.py`、`src/main.py` |
+| 张文博（@ZhangWenbo71） | 核心开发 | 数值推导引擎、应用外壳 | `feature/core` | `src/core/numeric.py`、`src/main.py`、`tests/test_numeric.py` |
 | 李博远（@boerry） | 界面开发 | 输入区：数值输入、字长切换、错误提示 | `feature/ui` | `src/ui/input.py`、`tests/test_input.py` |
-| 鹿星灿（@lu0088） | 界面开发 | 位格渲染：符号位、翻转位、进位标记 | `feature/ui` | `src/ui/bits.py` |
-| 赵子墨（[@zhaozimo-123](https://github.com/zhaozimo-123)） | 界面开发 | 推导区渲染：五个推导面板的布局与分步展示 | `feature/ui` | `src/ui/detail.py` |
-| 雷志博（494335979@qq.com） | 核心开发 | 步骤模型与测试用例 | `feature/core` | `src/core/steps.py`、`tests/test_numeric.py` |
+| 鹿星灿（@lu0088） | 界面开发 | 位格渲染：符号位、翻转位、进位标记 | `mytask` | `src/ui/bits.py` |
+| 赵子墨（[@zhaozimo-123](https://github.com/zhaozimo-123)） | 界面开发 | 推导区渲染：五个推导面板的布局与分步展示 | `feature/ui-detail`（fork） | `src/ui/detail.py` |
+| 雷志博（494335979@qq.com） | 核心开发 | 步骤模型 | 待提交 | `src/core/steps.py`（开发中） |
 
 ---
 
