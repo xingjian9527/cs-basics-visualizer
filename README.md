@@ -169,12 +169,12 @@ python -m unittest discover -s tests -v
 
 | 成员 | 角色 | 负责模块 | 当前状态 | GitHub |
 | --- | --- | --- | --- | --- |
-| 王书琪 | 组长 / 仓库负责人 | 架构、文档、代码审查、合并 PR | 进行中 | [@xingjian9527](https://github.com/xingjian9527) |
+| 王书琪 | 组长 / 仓库负责人 | 架构、文档、代码审查、合并 PR | 已完成 | [@xingjian9527](https://github.com/xingjian9527) |
 | 张文博 | 核心开发 | 数值推导引擎、应用外壳 | 已合入 `main` | [@ZhangWenbo71](https://github.com/ZhangWenbo71) |
 | 李博远 | 界面开发 | 输入区：数值输入与校验 | 已合入 `main` | [@boerry](https://github.com/boerry) |
 | 鹿星灿 | 界面开发 | 位格渲染：符号位与翻转位（`src/ui/bits.py`） | 已合入 `main`（待接入主界面） | [@lu0088](https://github.com/lu0088) |
 | 赵子墨 | 界面开发 | 推导区渲染：五个推导面板（`src/ui/detail.py`） | 已合入 `main`（待接入主界面） | [@zhaozimo-123](https://github.com/zhaozimo-123) |
-| 雷志博 | 核心开发 | 步骤模型与测试用例（`src/core/steps.py`、`tests/`） | 测试已合入，步骤模型待合入 | 494335979@qq.com |
+| 雷志博 | 核心开发 | 步骤模型（`src/core/steps.py`） | 待提交（开发中） | 494335979@qq.com |
 
 > 详细任务拆分与时间节点见
 > [`Project_Requirements_and_Design.md`](Project_Requirements_and_Design.md) 的「6. 分工」一节。
