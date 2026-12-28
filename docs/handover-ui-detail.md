@@ -113,7 +113,7 @@ from src.ui import detail          # 顶部 import 区，和 from ui.input impor
    - 取反加一回 == `|value|`；
    - 负数时「反码 + 1」== 补码（列对齐后逐位比）。
    全部通过，失败数 0；
-3. **视觉**：六张截图逐格看过，改掉了三处真实缺陷（见 `AI_Prompts_Log.md` 记录十）。
+3. **视觉**：六张截图逐格看过，改掉了三处真实缺陷（见 `AI_Prompts_Log.md` 记录七）。
 
 ## 需要你注意的四件事
 

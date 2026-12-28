@@ -220,7 +220,7 @@ class Step:
 | 李博远（@boerry） | 界面开发 | 输入区：数值输入、字长切换、错误提示 | `feature/ui` | `src/ui/input.py`、`tests/test_input.py` |
 | 鹿星灿（@lu0088） | 界面开发 | 位格渲染：符号位、翻转位、进位标记 | `feature/ui` | `src/ui/bits.py` |
 | 赵子墨（[@zhaozimo-123](https://github.com/zhaozimo-123)） | 界面开发 | 推导区渲染：五个推导面板的布局与分步展示 | `feature/ui` | `src/ui/detail.py` |
-| 雷志博（@_待填写_） | 核心开发 | 步骤模型与测试用例 | `feature/core` | `src/core/steps.py`、`tests/test_numeric.py` |
+| 雷志博（494335979@qq.com） | 核心开发 | 步骤模型与测试用例 | `feature/core` | `src/core/steps.py`、`tests/test_numeric.py` |
 
 ---
 
@@ -246,4 +246,3 @@ class Step:
 - [x] 代码或目录结构使用**代码块**包裹并标注语言
 - [x] 引用外部资料时给出**链接**或出处
 - [x] 全文无错别字，中英文与数字之间留有空格
-

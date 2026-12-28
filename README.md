@@ -149,13 +149,17 @@ python -m unittest discover -s tests -v
 ├── assets/                              # 截图等静态资源
 ├── docs/                                # 演示脚本与交接说明
 │   ├── demo-script.md
-│   └── handover-ui-input.md
+│   ├── handover-ui-input.md
+│   ├── handover-ui-detail.md
+│   └── merge-conflict.md                # 合并冲突演练记录
 ├── src/                                 # 源代码
-│   ├── main.py                          # 程序入口：窗口、五格、推导区渲染（含未合入模块的回退实现）
+│   ├── main.py                          # 程序入口：窗口、五格、推导区渲染（含未接入模块的回退实现）
 │   ├── core/
 │   │   └── numeric.py                   # 纯计算：进制转换、补码、进位链、按权展开
 │   └── ui/
-│       └── input.py                     # 输入区：数值输入与校验
+│       ├── input.py                     # 输入区：数值输入与校验
+│       ├── bits.py                      # 位格渲染：符号位、翻转位、进位标记
+│       └── detail.py                    # 推导区：五个推导面板与排版工具
 └── tests/
     ├── test_numeric.py                  # 核心计算单元测试（36 项）
     └── test_input.py                    # 输入校验与状态单元测试（44 项）
@@ -168,9 +172,9 @@ python -m unittest discover -s tests -v
 | 王书琪 | 组长 / 仓库负责人 | 架构、文档、代码审查、合并 PR | 进行中 | [@xingjian9527](https://github.com/xingjian9527) |
 | 张文博 | 核心开发 | 数值推导引擎、应用外壳 | 已合入 `main` | [@ZhangWenbo71](https://github.com/ZhangWenbo71) |
 | 李博远 | 界面开发 | 输入区：数值输入与校验 | 已合入 `main` | [@boerry](https://github.com/boerry) |
-| 鹿星灿 | 界面开发 | 位格渲染：符号位与翻转位（`src/ui/bits.py`） | 待合入（当前使用 `main.py` 回退版） | [@lu0088](https://github.com/lu0088) |
+| 鹿星灿 | 界面开发 | 位格渲染：符号位与翻转位（`src/ui/bits.py`） | 已合入 `main`（待接入主界面） | [@lu0088](https://github.com/lu0088) |
 | 赵子墨 | 界面开发 | 推导区渲染：五个推导面板（`src/ui/detail.py`） | 已合入 `main`（待接入主界面） | [@zhaozimo-123](https://github.com/zhaozimo-123) |
-| 雷志博 | 核心开发 | 步骤模型与测试用例（`src/core/steps.py`、`tests/`） | 测试已合入，步骤模型待合入 | _待补充_ |
+| 雷志博 | 核心开发 | 步骤模型与测试用例（`src/core/steps.py`、`tests/`） | 测试已合入，步骤模型待合入 | 494335979@qq.com |
 
 > 详细任务拆分与时间节点见
 > [`Project_Requirements_and_Design.md`](Project_Requirements_and_Design.md) 的「6. 分工」一节。
@@ -212,7 +216,8 @@ main ──●──────────────●───────
 
 - 只处理**整数**；IEEE 754 浮点表示不在本期范围，已在设计文档中明确舍弃；
 - 字长上限 16 位，够覆盖课程要求，再长屏幕放不下；
-- 窗口高度按屏幕自适应，内容超出时推导区可滚动。
+- 窗口高度按屏幕自适应，内容超出时推导区可滚动；
+- 推导区渲染（`src/ui/detail.py`）与位格渲染（`src/ui/bits.py`）已合入 `main`，但主界面目前仍使用 `src/main.py` 内置的回退实现，尚未接入。
 
 ## 开源协议
 
