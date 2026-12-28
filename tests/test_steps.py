@@ -68,8 +68,9 @@ class TestSteps(unittest.TestCase):
 
         self.assertTrue(len(result) > 0)
         self.assertIsInstance(result[0], Step)
-        self.assertEqual(result[0].index, 0)
-
+        self.assertEqual(result[0].index, 1)
+        self.assertEqual(result[-1].state["bits"], "00000101")
+        self.assertEqual(result[-1].index, len(result))
         {item for item in result}
 
     def test_steps_entry_complement(self):
@@ -80,7 +81,49 @@ class TestSteps(unittest.TestCase):
         self.assertTrue(len(result) > 0)
         self.assertIsInstance(result[0], Step)
         self.assertEqual(result[-1].state["bits"], "11111011")
+        self.assertEqual(result[0].index, 1)
+        self.assertEqual(result[-1].index, len(result))
+        for i, item in enumerate(result, start=1):
+            self.assertEqual(item.index, i)
+        {item for item in result}
+    def test_steps_entry_original(self):
+        from src.core.steps import steps, Step
 
+        result = steps({"value": -5, "width": 8}, "orig")
+
+        self.assertTrue(len(result) > 0)
+        self.assertIsInstance(result[0], Step)
+        self.assertEqual(result[-1].state["bits"], "10000101")
+        self.assertEqual(result[0].index, 1)
+        self.assertEqual(result[-1].index, len(result))
+        for i, item in enumerate(result, start=1):
+            self.assertEqual(item.index, i)
+        {item for item in result}
+    def test_steps_entry_inverse(self):
+        from src.core.steps import steps, Step
+
+        result = steps({"value": -5, "width": 8}, "inv")
+
+        self.assertTrue(len(result) > 0)
+        self.assertIsInstance(result[0], Step)
+        self.assertEqual(result[-1].state["bits"], "11111010")
+        self.assertEqual(result[0].index, 1)
+        self.assertEqual(result[-1].index, len(result))
+        for i, item in enumerate(result, start=1):
+            self.assertEqual(item.index, i)
+        {item for item in result}
+    def test_steps_entry_decimal(self):
+        from src.core.steps import steps, Step
+
+        result = steps({"value": 5, "width": 8}, "dec")
+
+        self.assertTrue(len(result) > 0)
+        self.assertIsInstance(result[0], Step)
+        self.assertEqual(result[-1].state["text"], "5")
+        self.assertEqual(result[0].index, 1)
+        self.assertEqual(result[-1].index, len(result))
+        for i, item in enumerate(result, start=1):
+            self.assertEqual(item.index, i)
         {item for item in result}
 
     def test_steps_entry_minimum_negative(self):
