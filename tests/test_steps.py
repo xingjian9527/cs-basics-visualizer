@@ -8,7 +8,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 
-from src.core.steps import build_division_steps  # noqa: E402
+from src.core.steps import build_division_steps, build_sign_steps
+  # noqa: E402
 
 
 class TestSteps(unittest.TestCase):
@@ -28,6 +29,37 @@ class TestSteps(unittest.TestCase):
         steps, binary = build_division_steps(1)
         self.assertEqual(binary, "1")
 
+    def test_build_sign_steps_negative(self):
+        steps, orig, inv, comp = build_sign_steps(-5, 8)
+
+        self.assertEqual(orig, "10000101")
+        self.assertEqual(inv, "11111010")
+        self.assertEqual(comp, "11111011")
+        self.assertEqual(len(steps), 4)
+
+    def test_build_sign_steps_positive(self):
+        steps, orig, inv, comp = build_sign_steps(5, 8)
+
+        self.assertEqual(orig, "00000101")
+        self.assertEqual(inv, "00000101")
+        self.assertEqual(comp, "00000101")
+        self.assertEqual(len(steps), 4)
+
+    def test_build_sign_steps_zero(self):
+        steps, orig, inv, comp = build_sign_steps(0, 8)
+
+        self.assertEqual(orig, "00000000")
+        self.assertEqual(inv, "00000000")
+        self.assertEqual(comp, "00000000")
+        self.assertEqual(len(steps), 4)
+
+    def test_build_sign_steps_minimum_negative(self):
+        steps, orig, inv, comp = build_sign_steps(-128, 8)
+
+        self.assertIsNone(orig)
+        self.assertIsNone(inv)
+        self.assertEqual(comp, "10000000")
+        self.assertEqual(len(steps), 4)
 
 if __name__ == "__main__":
     unittest.main()
