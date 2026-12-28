@@ -61,5 +61,34 @@ class TestSteps(unittest.TestCase):
         self.assertEqual(comp, "10000000")
         self.assertEqual(len(steps), 4)
 
+    def test_steps_entry_binary(self):
+        from src.core.steps import steps, Step
+
+        result = steps({"value": 5, "width": 8}, "binary")
+
+        self.assertTrue(len(result) > 0)
+        self.assertIsInstance(result[0], Step)
+        self.assertEqual(result[0].index, 0)
+
+        {item for item in result}
+
+    def test_steps_entry_complement(self):
+        from src.core.steps import steps, Step
+
+        result = steps({"value": -5, "width": 8}, "comp")
+
+        self.assertTrue(len(result) > 0)
+        self.assertIsInstance(result[0], Step)
+        self.assertEqual(result[-1].state["bits"], "11111011")
+
+        {item for item in result}
+
+    def test_steps_entry_minimum_negative(self):
+        from src.core.steps import steps
+
+        result = steps({"value": -128, "width": 8}, "comp")
+
+        self.assertEqual(result[-1].state["bits"], "10000000")
+
 if __name__ == "__main__":
     unittest.main()
