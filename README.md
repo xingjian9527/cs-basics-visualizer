@@ -69,7 +69,7 @@
 | 编程语言 | Python 3.10+ | 课程推荐语言，环境现成 |
 | 图形界面 | Tkinter | 标准库自带，零安装成本，Windows / macOS / Linux 通用 |
 | 版本控制 | Git + GitHub | 功能分支 + Pull Request 审查 |
-| 测试 | unittest | `tests/` 下 80 个用例，覆盖进制转换、补码、输入解析与边界值 |
+| 测试 | unittest | `tests/` 下 93 个用例，覆盖进制转换、补码、步骤模型、输入解析与边界值 |
 | 文档 | Markdown | 需求文档、演示脚本、AI 记录与 README |
 | AI 辅助 | DeepSeek | 文档初稿、代码生成、报错排查，部分模块记录在 [`AI_Prompts_Log.md`](AI_Prompts_Log.md) |
 
@@ -116,7 +116,7 @@ python src/main.py
 python -m unittest discover -s tests -v
 ```
 
-> `tests/test_numeric.py`（36 项）与 `tests/test_input.py` 前 38 项均为纯函数测试，可在无图形界面的终端 / CI 中直接运行；`tests/test_input.py` 后 6 项会创建隐藏 Tk 窗口验证界面状态，无显示器时会自动跳过。
+> `tests/test_numeric.py`（36 项）、`tests/test_steps.py`（13 项）与 `tests/test_input.py` 前 38 项均为纯函数测试，可在无图形界面的终端 / CI 中直接运行；`tests/test_input.py` 后 6 项会创建隐藏 Tk 窗口验证界面状态，无显示器时会自动跳过。
 
 ## 使用说明
 
@@ -155,13 +155,15 @@ python -m unittest discover -s tests -v
 ├── src/                                 # 源代码
 │   ├── main.py                          # 程序入口：窗口、五格、推导区渲染（含未接入模块的回退实现）
 │   ├── core/
-│   │   └── numeric.py                   # 纯计算：进制转换、补码、进位链、按权展开
+│   │   ├── numeric.py                   # 纯计算：进制转换、补码、进位链、按权展开
+│   │   └── steps.py                     # 步骤模型：不可变 Step 快照与分面板推导步骤生成
 │   └── ui/
 │       ├── input.py                     # 输入区：数值输入与校验
 │       ├── bits.py                      # 位格渲染：符号位、翻转位、进位标记
 │       └── detail.py                    # 推导区：五个推导面板与排版工具
 └── tests/
     ├── test_numeric.py                  # 核心计算单元测试（36 项）
+    ├── test_steps.py                    # 步骤模型单元测试（13 项）
     └── test_input.py                    # 输入校验与状态单元测试（44 项）
 ```
 
@@ -174,7 +176,7 @@ python -m unittest discover -s tests -v
 | 李博远 | 界面开发 | 输入区：数值输入与校验 | 已合入 `main` | [@boerry](https://github.com/boerry) |
 | 鹿星灿 | 界面开发 | 位格渲染：符号位与翻转位（`src/ui/bits.py`） | 已合入 `main`（待接入主界面） | [@lu0088](https://github.com/lu0088) |
 | 赵子墨 | 界面开发 | 推导区渲染：五个推导面板（`src/ui/detail.py`） | 已合入 `main`（待接入主界面） | [@zhaozimo-123](https://github.com/zhaozimo-123) |
-| 雷志博 | 核心开发 | 步骤模型（`src/core/steps.py`） | 待提交（开发中） | 494335979@qq.com |
+| 雷志博 | 核心开发 | 步骤模型（`src/core/steps.py`） | 已合入 `main`（待接入主界面） | [@494335979](https://github.com/494335979) |
 
 > 详细任务拆分与时间节点见
 > [`Project_Requirements_and_Design.md`](Project_Requirements_and_Design.md) 的「6. 分工」一节。
@@ -217,7 +219,7 @@ main ──●──────────────●───────
 - 只处理**整数**；IEEE 754 浮点表示不在本期范围，已在设计文档中明确舍弃；
 - 字长上限 16 位，够覆盖课程要求，再长屏幕放不下；
 - 窗口高度按屏幕自适应，内容超出时推导区可滚动；
-- 推导区渲染（`src/ui/detail.py`）与位格渲染（`src/ui/bits.py`）已合入 `main`，但主界面目前仍使用 `src/main.py` 内置的回退实现，尚未接入。
+- 推导区渲染（`src/ui/detail.py`）、位格渲染（`src/ui/bits.py`）与步骤模型（`src/core/steps.py`）已合入 `main`，但主界面目前仍使用 `src/main.py` 内置的回退实现，尚未接入。
 
 ## 开源协议
 
